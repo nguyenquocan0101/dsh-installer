@@ -1,0 +1,11 @@
+# Per-plugin settings for the dsh web profile. Contains no API keys or model choices.
+# To disable a plugin, add an entry:  "- id: <plugin-id>"  then  "  disabled: true".
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: standard

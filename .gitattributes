@@ -1,0 +1,2 @@
+# Keep CRLF in the stored file too, so a raw download from GitHub runs in cmd.
+*.cmd -text whitespace=cr-at-eol
