@@ -9,10 +9,17 @@ You do not need Node.js installed first.
 
 ### Install (once)
 
-1. Download **[install-dsh.cmd](https://raw.githubusercontent.com/nguyenquocan0101/dsh-installer/main/install-dsh.cmd)**. Right-click the link and choose "Save link as…".
-2. Double-click the downloaded file.
-   - If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**.
+1. Open **PowerShell**: press the Windows key, type `PowerShell`, then press Enter.
+2. Paste this line and press Enter:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/nguyenquocan0101/dsh-installer/main/install-dsh.cmd -OutFile "$env:TEMP\install-dsh.cmd"; & "$env:TEMP\install-dsh.cmd"
+   ```
+
 3. Wait about 5–10 minutes until the window shows **DONE**.
+
+Without PowerShell, you can instead download **[install-dsh.cmd](https://raw.githubusercontent.com/nguyenquocan0101/dsh-installer/main/install-dsh.cmd)** (right-click the link and choose "Save link as…") and double-click it.
+If Windows then shows "Windows protected your PC", click **More info**, then **Run anyway**.
 
 Everything is installed into `C:\dsh`. If Git is missing, a private copy is installed there too.
 

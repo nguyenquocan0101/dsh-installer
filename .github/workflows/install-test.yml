@@ -24,10 +24,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - name: Install with install-dsh.cmd
-        shell: cmd
-        run: call install-dsh.cmd < nul
+      - name: Install with the one-line PowerShell command from the README
+        shell: powershell
+        run: |
+          irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install-dsh.cmd" -OutFile "$env:TEMP\install-dsh.cmd"
+          cmd /c "`"$env:TEMP\install-dsh.cmd`" < nul"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check the installed profile
         shell: bash
         run: |
