@@ -1,0 +1,37 @@
+name: Install test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install with the one-line command from the README
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install-dsh.sh" | bash
+      - name: Check the installed profile
+        run: |
+          ~/dsh/run-dsh.command --dump-config > dump.txt
+          grep -q ui-trajectory dump.txt
+          grep -q client-ui-stats dump.txt
+          echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with install-dsh.cmd
+        shell: cmd
+        run: call install-dsh.cmd < nul
+      - name: Check the installed profile
+        shell: bash
+        run: |
+          cmd //c "C:\\dsh\\run-dsh.cmd --dump-config < nul" > dump.txt
+          grep -q ui-trajectory dump.txt
+          grep -q client-ui-stats dump.txt
+          echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
