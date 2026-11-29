@@ -52,6 +52,7 @@ To stop dsh, close the Terminal window or press Ctrl+C.
 ## First use
 
 Your browser opens dsh. On first use, enter your own DeepSeek API key in the dsh page.
+New sessions use **Harness Flow** by default. **Harness Map** is already installed and available from the right-side panel.
 
 ## Starter project
 
@@ -82,11 +83,15 @@ After fixing the problem, run the installer again. Steps that already finished a
 | Git | MinGit 2.56.1 on Windows, only if Git is missing; Apple Command Line Tools on macOS | `C:\dsh\tools\git` | system |
 | dsh source, built locally | 0.2.3-alpha.3 (pinned commit) | `C:\dsh\repo` | `~/dsh/repo` |
 | dsh web profile | from `profiles/web` | `%USERPROFILE%\.dsh\profiles\web` | `~/.dsh/profiles/web` |
+| [Harness Flow](https://github.com/nguyenquocan0101/harness-flow) | pinned commit `8c395eb` | profile dependency | profile dependency |
+| [Harness Map](https://github.com/nguyenquocan0101/harness-map) | pinned commit `9715e61` | profile dependency | profile dependency |
 
-The profile turns on the Trajectory and Statistics views and the plugin market.
+The profile turns on the Trajectory and Statistics views and the plugin market. It installs both course plugins through dsh's own `plugin` command, registers both bundles, and sets the exact preset ID `harness-flow` as the default.
 It also points dsh's first-use workspace folder at the install folder instead of `Documents`, which keeps the project out of OneDrive or iCloud syncing.
 It contains no API keys.
 If you already have a profile, the installer backs it up to `*.bak` before replacing it.
+
+Plugin sources are pinned to full Git commit IDs, so a fresh install does not silently follow a moving branch. To update a plugin, set `HARNESS_FLOW_REF` or `HARNESS_MAP_REF` to another full commit and re-run the installer; normal re-runs safely restore the documented pinned revisions.
 
 ## Options
 
@@ -96,6 +101,9 @@ Set these environment variables before running the installer:
 - `DSH_COMMIT`: the dsh commit to build.
 - `REPO_URL`: the dsh repository to fetch from.
 - `STARTER_URL`: the starter project to clone.
+- `HARNESS_FLOW_REF`: full Harness Flow Git commit. The default is the tested revision shown above.
+- `HARNESS_MAP_REF`: full Harness Map Git commit. The default is the tested revision shown above.
+- `HARNESS_FLOW_SPEC` and `HARNESS_MAP_SPEC`: advanced overrides for complete pnpm install specs.
 
 ## Repository layout
 

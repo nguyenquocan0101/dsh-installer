@@ -7,5 +7,5 @@
 - id: agent-preset-registry
   name: "@deepseek-ai/dsh-agent-preset-registry"
   config:
-    default: standard
-    selectedDefault: standard
+    default: harness-flow
+    selectedDefault: harness-flow

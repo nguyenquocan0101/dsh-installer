@@ -19,6 +19,10 @@ set "NODE_VER=24.22.3"
 set "PNPM_VER=11.28.5"
 set "GIT_ZIP_URL=https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/MinGit-2.56.1-64-bit.zip"
 if not defined STARTER_URL set "STARTER_URL=https://github.com/nguyenquocan0101/harness-tool.git"
+if not defined HARNESS_FLOW_REF set "HARNESS_FLOW_REF=8c395ebbed86d1c6bbc68f6f6a0fff0549d01032"
+if not defined HARNESS_MAP_REF set "HARNESS_MAP_REF=9715e61e9560826e4cd899534b34093acc7d976a"
+if not defined HARNESS_FLOW_SPEC set "HARNESS_FLOW_SPEC=github:nguyenquocan0101/harness-flow#%HARNESS_FLOW_REF%"
+if not defined HARNESS_MAP_SPEC set "HARNESS_MAP_SPEC=github:nguyenquocan0101/harness-map#%HARNESS_MAP_REF%"
 if not defined DSH_DIR set "DSH_DIR=C:\dsh"
 
 set "TOOLS=%DSH_DIR%\tools"
@@ -31,12 +35,12 @@ if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "NODE_ARCH=arm64"
 set "NODE_NAME=node-v%NODE_VER%-win-%NODE_ARCH%"
 
 echo.
-echo  [1/8] Checking this computer...
+echo  [1/9] Checking this computer...
 where curl >nul 2>nul || (echo  ERROR: curl not found. Windows 10 version 1803 or later is required. & goto :fail)
 where tar  >nul 2>nul || (echo  ERROR: tar not found. Windows 10 version 1803 or later is required. & goto :fail)
 if not exist "%TOOLS%" mkdir "%TOOLS%" || (echo  ERROR: cannot create folder %TOOLS% & goto :fail)
 
-echo  [2/8] Node %NODE_VER%...
+echo  [2/9] Node %NODE_VER%...
 if exist "%TOOLS%\node\node.exe" goto :node_ok
 curl -fL --retry 3 -o "%TOOLS%\node.zip" "https://nodejs.org/dist/v%NODE_VER%/%NODE_NAME%.zip" || goto :fail
 tar -xf "%TOOLS%\node.zip" -C "%TOOLS%" || goto :fail
@@ -45,7 +49,7 @@ del "%TOOLS%\node.zip"
 :node_ok
 set "PATH=%TOOLS%\node;%TOOLS%\git\cmd;%PATH%"
 
-echo  [3/8] Git...
+echo  [3/9] Git...
 where git >nul 2>nul && goto :git_ok
 curl -fL --retry 3 -o "%TOOLS%\git.zip" "%GIT_ZIP_URL%" || goto :fail
 mkdir "%TOOLS%\git" 2>nul
@@ -53,13 +57,13 @@ tar -xf "%TOOLS%\git.zip" -C "%TOOLS%\git" || goto :fail
 del "%TOOLS%\git.zip"
 :git_ok
 
-echo  [4/8] pnpm %PNPM_VER%...
+echo  [4/9] pnpm %PNPM_VER%...
 if exist "%TOOLS%\node\pnpm.cmd" goto :pnpm_ok
 set "npm_config_prefix=%TOOLS%\node"
 call npm install -g --no-fund --no-audit pnpm@%PNPM_VER% || goto :fail
 :pnpm_ok
 
-echo  [5/8] Fetching dsh source into %REPO% ...
+echo  [5/9] Fetching dsh source into %REPO% ...
 if exist "%REPO%\.git" goto :repo_init_ok
 git init -q "%REPO%" || goto :fail
 :repo_init_ok
@@ -68,11 +72,11 @@ git -C "%REPO%" fetch --depth 1 "%REPO_URL%" %DSH_COMMIT% || goto :fail
 git -C "%REPO%" checkout -q -f FETCH_HEAD || goto :fail
 cd /d "%REPO%" || goto :fail
 
-echo  [6/8] Installing dependencies and building (slowest step, about 5-10 minutes)...
+echo  [6/9] Installing dependencies and building (slowest step, about 5-10 minutes)...
 call pnpm install --frozen-lockfile || goto :fail
 call pnpm run build:artifacts || goto :fail
 
-echo  [7/8] Applying the dsh profile...
+echo  [7/9] Applying the dsh profile...
 rem Use the files next to this script when the whole repo was downloaded;
 rem otherwise fetch them from GitHub.
 set "SRC=%~dp0"
@@ -97,7 +101,11 @@ if /i "%SRC%"=="%DSH_DIR%\" goto :launcher_ok
 copy /y "%SRC%run-dsh.cmd" "%DSH_DIR%\run-dsh.cmd" >nul || goto :fail
 :launcher_ok
 
-echo  [8/8] Starter project into %WORKSPACE% ...
+echo  [8/9] Installing pinned Harness Flow and Harness Map plugins...
+call pnpm -s dsh plugin --profile web install "%HARNESS_FLOW_SPEC%" || goto :fail
+call pnpm -s dsh plugin --profile web install "%HARNESS_MAP_SPEC%" || goto :fail
+
+echo  [9/9] Starter project into %WORKSPACE% ...
 if exist "%WORKSPACE%\.git" goto :starter_ok
 if exist "%WORKSPACE%" (
   echo  ERROR: %WORKSPACE% already exists and is not the starter repository.

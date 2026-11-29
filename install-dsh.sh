@@ -26,6 +26,10 @@ main() {
   local tools="$dsh_dir/tools"
   local repo="$dsh_dir/repo"
   local starter_url="${STARTER_URL:-https://github.com/nguyenquocan0101/harness-tool.git}"
+  local harness_flow_ref="${HARNESS_FLOW_REF:-8c395ebbed86d1c6bbc68f6f6a0fff0549d01032}"
+  local harness_map_ref="${HARNESS_MAP_REF:-9715e61e9560826e4cd899534b34093acc7d976a}"
+  local harness_flow_spec="${HARNESS_FLOW_SPEC:-github:nguyenquocan0101/harness-flow#$harness_flow_ref}"
+  local harness_map_spec="${HARNESS_MAP_SPEC:-github:nguyenquocan0101/harness-map#$harness_map_ref}"
   # dsh opens <documentsDirectory>/deepseek-harness/default-workspace on first use;
   # the profile points documentsDirectory at $dsh_dir, so the starter lands here.
   local workspace="$dsh_dir/deepseek-harness/default-workspace"
@@ -33,7 +37,7 @@ main() {
   trap on_error ERR
 
   echo
-  echo " [1/8] Checking this computer..."
+  echo " [1/9] Checking this computer..."
   [ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS. On Windows, use install-dsh.cmd."
   command -v curl >/dev/null || die "curl not found."
   command -v tar >/dev/null || die "tar not found."
@@ -45,7 +49,7 @@ main() {
   esac
   mkdir -p "$tools"
 
-  echo " [2/8] Node $node_ver..."
+  echo " [2/9] Node $node_ver..."
   if [ ! -x "$tools/node/bin/node" ]; then
     local node_name="node-v$node_ver-darwin-$node_arch"
     curl -fL --retry 3 -o "$tools/node.tar.gz" "https://nodejs.org/dist/v$node_ver/$node_name.tar.gz"
@@ -56,7 +60,7 @@ main() {
   fi
   export PATH="$tools/node/bin:$PATH"
 
-  echo " [3/8] Git..."
+  echo " [3/9] Git..."
   # On a fresh Mac, /usr/bin/git is only a stub until the Command Line Tools are installed.
   if ! git --version >/dev/null 2>&1; then
     xcode-select --install >/dev/null 2>&1 || true
@@ -67,22 +71,22 @@ main() {
     exit 1
   fi
 
-  echo " [4/8] pnpm $pnpm_ver..."
+  echo " [4/9] pnpm $pnpm_ver..."
   if [ ! -x "$tools/node/bin/pnpm" ]; then
     npm_config_prefix="$tools/node" npm install -g --no-fund --no-audit "pnpm@$pnpm_ver" </dev/null
   fi
 
-  echo " [5/8] Fetching dsh source into $repo ..."
+  echo " [5/9] Fetching dsh source into $repo ..."
   [ -d "$repo/.git" ] || git init -q "$repo"
   git -C "$repo" fetch --depth 1 "$repo_url" "$dsh_commit"
   git -C "$repo" checkout -q -f FETCH_HEAD
   cd "$repo"
 
-  echo " [6/8] Installing dependencies and building (slowest step, about 5-10 minutes)..."
+  echo " [6/9] Installing dependencies and building (slowest step, about 5-10 minutes)..."
   pnpm install --frozen-lockfile </dev/null
   pnpm run build:artifacts </dev/null
 
-  echo " [7/8] Applying the dsh profile..."
+  echo " [7/9] Applying the dsh profile..."
   # Use the files next to this script when the whole repo was downloaded;
   # otherwise (for example "curl | bash") fetch them from GitHub.
   local src=""
@@ -113,7 +117,11 @@ main() {
   chmod +x "$dsh_dir/run-dsh.command"
   xattr -d com.apple.quarantine "$dsh_dir/run-dsh.command" 2>/dev/null || true
 
-  echo " [8/8] Starter project into $workspace ..."
+  echo " [8/9] Installing pinned Harness Flow and Harness Map plugins..."
+  pnpm -s dsh plugin --profile web install "$harness_flow_spec" </dev/null
+  pnpm -s dsh plugin --profile web install "$harness_map_spec" </dev/null
+
+  echo " [9/9] Starter project into $workspace ..."
   if [ -d "$workspace/.git" ]; then
     :
   elif [ -e "$workspace" ]; then

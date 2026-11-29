@@ -18,6 +18,10 @@ jobs:
           ~/dsh/run-dsh.command --dump-config > dump.txt
           grep -q ui-trajectory dump.txt
           grep -q client-ui-stats dump.txt
+          grep -q 'id: preset-harness-flow' dump.txt
+          grep -q "name: '@local/harness-map'" dump.txt
+          grep -q 'default: harness-flow' dump.txt
+          grep -q 'selectedDefault: harness-flow' dump.txt
           echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
 
   windows:
@@ -36,4 +40,8 @@ jobs:
           cmd //c "C:\\dsh\\run-dsh.cmd --dump-config < nul" > dump.txt
           grep -q ui-trajectory dump.txt
           grep -q client-ui-stats dump.txt
+          grep -q 'id: preset-harness-flow' dump.txt
+          grep -q "name: '@local/harness-map'" dump.txt
+          grep -q 'default: harness-flow' dump.txt
+          grep -q 'selectedDefault: harness-flow' dump.txt
           echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
