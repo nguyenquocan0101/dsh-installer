@@ -53,6 +53,19 @@ To stop dsh, close the Terminal window or press Ctrl+C.
 
 Your browser opens dsh. On first use, enter your own DeepSeek API key in the dsh page.
 
+## Starter project
+
+The installer also clones the [harness-tool](https://github.com/nguyenquocan0101/harness-tool) starter project.
+The first time you start dsh, this project opens as the default workspace, so you can start working right away.
+The starter does not choose a language, framework, or package manager. Students choose their technology during the lab, then record their setup, run, and verification commands in `AGENTS.md`.
+
+| Windows | macOS |
+| --- | --- |
+| `C:\dsh\deepseek-harness\default-workspace` | `~/dsh/deepseek-harness/default-workspace` |
+
+dsh creates its default workspace only on a fresh install, when it has no workspaces and no sessions yet.
+If you used dsh before, add the folder above as a workspace in dsh yourself.
+
 You do not need administrator rights on either system. You need an Internet connection and about 4 GB of free disk space.
 
 ## Troubleshooting
@@ -71,6 +84,7 @@ After fixing the problem, run the installer again. Steps that already finished a
 | dsh web profile | from `profiles/web` | `%USERPROFILE%\.dsh\profiles\web` | `~/.dsh/profiles/web` |
 
 The profile turns on the Trajectory and Statistics views and the plugin market.
+It also points dsh's first-use workspace folder at the install folder instead of `Documents`, which keeps the project out of OneDrive or iCloud syncing.
 It contains no API keys.
 If you already have a profile, the installer backs it up to `*.bak` before replacing it.
 
@@ -81,6 +95,7 @@ Set these environment variables before running the installer:
 - `DSH_DIR`: install folder. The default is `C:\dsh` on Windows and `~/dsh` on macOS.
 - `DSH_COMMIT`: the dsh commit to build.
 - `REPO_URL`: the dsh repository to fetch from.
+- `STARTER_URL`: the starter project to clone.
 
 ## Repository layout
 

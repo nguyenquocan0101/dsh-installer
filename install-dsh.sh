@@ -25,11 +25,15 @@ main() {
   local dsh_dir="${DSH_DIR:-$HOME/dsh}"
   local tools="$dsh_dir/tools"
   local repo="$dsh_dir/repo"
+  local starter_url="${STARTER_URL:-https://github.com/nguyenquocan0101/harness-tool.git}"
+  # dsh opens <documentsDirectory>/deepseek-harness/default-workspace on first use;
+  # the profile points documentsDirectory at $dsh_dir, so the starter lands here.
+  local workspace="$dsh_dir/deepseek-harness/default-workspace"
 
   trap on_error ERR
 
   echo
-  echo " [1/7] Checking this computer..."
+  echo " [1/8] Checking this computer..."
   [ "$(uname -s)" = "Darwin" ] || die "This installer is for macOS. On Windows, use install-dsh.cmd."
   command -v curl >/dev/null || die "curl not found."
   command -v tar >/dev/null || die "tar not found."
@@ -41,7 +45,7 @@ main() {
   esac
   mkdir -p "$tools"
 
-  echo " [2/7] Node $node_ver..."
+  echo " [2/8] Node $node_ver..."
   if [ ! -x "$tools/node/bin/node" ]; then
     local node_name="node-v$node_ver-darwin-$node_arch"
     curl -fL --retry 3 -o "$tools/node.tar.gz" "https://nodejs.org/dist/v$node_ver/$node_name.tar.gz"
@@ -52,7 +56,7 @@ main() {
   fi
   export PATH="$tools/node/bin:$PATH"
 
-  echo " [3/7] Git..."
+  echo " [3/8] Git..."
   # On a fresh Mac, /usr/bin/git is only a stub until the Command Line Tools are installed.
   if ! git --version >/dev/null 2>&1; then
     xcode-select --install >/dev/null 2>&1 || true
@@ -63,22 +67,22 @@ main() {
     exit 1
   fi
 
-  echo " [4/7] pnpm $pnpm_ver..."
+  echo " [4/8] pnpm $pnpm_ver..."
   if [ ! -x "$tools/node/bin/pnpm" ]; then
     npm_config_prefix="$tools/node" npm install -g --no-fund --no-audit "pnpm@$pnpm_ver" </dev/null
   fi
 
-  echo " [5/7] Fetching dsh source into $repo ..."
+  echo " [5/8] Fetching dsh source into $repo ..."
   [ -d "$repo/.git" ] || git init -q "$repo"
   git -C "$repo" fetch --depth 1 "$repo_url" "$dsh_commit"
   git -C "$repo" checkout -q -f FETCH_HEAD
   cd "$repo"
 
-  echo " [6/7] Installing dependencies and building (slowest step, about 5-10 minutes)..."
+  echo " [6/8] Installing dependencies and building (slowest step, about 5-10 minutes)..."
   pnpm install --frozen-lockfile </dev/null
   pnpm run build:artifacts </dev/null
 
-  echo " [7/7] Applying the dsh profile..."
+  echo " [7/8] Applying the dsh profile..."
   # Use the files next to this script when the whole repo was downloaded;
   # otherwise (for example "curl | bash") fetch them from GitHub.
   local src=""
@@ -99,14 +103,29 @@ main() {
     [ -f "$profile/$f" ] && cp "$profile/$f" "$profile/$f.bak"
     cp "$src/profiles/web/$f" "$profile/$f"
   done
+  printf '%s\n' '- id: workspace-controller' \
+    '  name: "@deepseek-ai/dsh-api-workspace-controller"' \
+    '  config:' \
+    "    documentsDirectory: '$dsh_dir'" >> "$profile/cordis.patch.yml"
   if [ "$src" != "$dsh_dir" ]; then
     cp "$src/run-dsh.command" "$dsh_dir/run-dsh.command"
   fi
   chmod +x "$dsh_dir/run-dsh.command"
   xattr -d com.apple.quarantine "$dsh_dir/run-dsh.command" 2>/dev/null || true
 
+  echo " [8/8] Starter project into $workspace ..."
+  if [ -d "$workspace/.git" ]; then
+    :
+  elif [ -e "$workspace" ]; then
+    die "$workspace already exists and is not the starter repository."
+  else
+    git clone --depth 1 "$starter_url" "$workspace"
+  fi
+
   echo
   echo " ===== DONE ====="
+  echo " Starter project: $workspace"
+  echo " It opens as the default workspace the first time you start dsh."
   echo " To start dsh, double-click run-dsh.command in the $dsh_dir folder,"
   echo " or run this in Terminal:  $dsh_dir/run-dsh.command"
   echo " Your browser opens dsh. On first use, enter your own DeepSeek API key there."
