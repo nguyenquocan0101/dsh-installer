@@ -84,7 +84,7 @@ After fixing the problem, run the installer again. Steps that already finished a
 | dsh source, built locally | 0.2.3-alpha.3 (pinned commit) | `C:\dsh\repo` | `~/dsh/repo` |
 | dsh web profile | from `profiles/web` | `%USERPROFILE%\.dsh\profiles\web` | `~/.dsh/profiles/web` |
 | [Harness Flow](https://github.com/nguyenquocan0101/harness-flow) | pinned commit `8c395eb` | profile dependency | profile dependency |
-| [Harness Map](https://github.com/nguyenquocan0101/harness-map) | pinned commit `9715e61` | profile dependency | profile dependency |
+| [Harness Map](https://github.com/nguyenquocan0101/harness-map) | pinned commit `2e2fc4b` | profile dependency | profile dependency |
 
 The profile turns on the Trajectory and Statistics views and the plugin market. It installs both course plugins through dsh's own `plugin` command, registers both bundles, and sets the exact preset ID `harness-flow` as the default.
 It also points dsh's first-use workspace folder at the install folder instead of `Documents`, which keeps the project out of OneDrive or iCloud syncing.

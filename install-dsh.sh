@@ -27,7 +27,7 @@ main() {
   local repo="$dsh_dir/repo"
   local starter_url="${STARTER_URL:-https://github.com/nguyenquocan0101/harness-tool.git}"
   local harness_flow_ref="${HARNESS_FLOW_REF:-8c395ebbed86d1c6bbc68f6f6a0fff0549d01032}"
-  local harness_map_ref="${HARNESS_MAP_REF:-9715e61e9560826e4cd899534b34093acc7d976a}"
+  local harness_map_ref="${HARNESS_MAP_REF:-2e2fc4b36c04d701d5b4bb49f50db65f008388d4}"
   local harness_flow_spec="${HARNESS_FLOW_SPEC:-github:nguyenquocan0101/harness-flow#$harness_flow_ref}"
   local harness_map_spec="${HARNESS_MAP_SPEC:-github:nguyenquocan0101/harness-map#$harness_map_ref}"
   # dsh opens <documentsDirectory>/deepseek-harness/default-workspace on first use;
