@@ -3,7 +3,7 @@
 #  DeepSeek Harness (dsh) one-step installer for macOS.
 #  Downloads Node and pnpm into $DSH_DIR/tools, fetches a pinned dsh source
 #  into $DSH_DIR/repo, installs and builds it, then copies the preset
-#  profile into ~/.dsh/profiles/web.
+#  course profile into ~/.dsh/profiles/web without replacing user settings.
 #  No administrator rights needed. Needs Internet and about 4 GB of disk.
 #  Safe to re-run: finished steps are skipped.
 #
@@ -93,33 +93,29 @@ main() {
   if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
     src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   fi
-  if [ -z "$src" ] || [ ! -f "$src/profiles/web/package.json" ] || [ ! -f "$src/run-dsh.command" ]; then
+  if [ -z "$src" ] || [ ! -f "$src/profiles/web/package.json" ] || [ ! -f "$src/run-dsh.command" ] || [ ! -f "$src/install-profile.mjs" ]; then
     src="$dsh_dir/installer"
     mkdir -p "$src/profiles/web"
     curl -fsSL --retry 3 -o "$src/profiles/web/package.json" "$installer_raw/profiles/web/package.json"
     curl -fsSL --retry 3 -o "$src/profiles/web/cordis.patch.yml" "$installer_raw/profiles/web/cordis.patch.yml"
+    curl -fsSL --retry 3 -o "$src/install-profile.mjs" "$installer_raw/install-profile.mjs"
     curl -fsSL --retry 3 -o "$src/run-dsh.command" "$installer_raw/run-dsh.command"
   fi
   local profile="$HOME/.dsh/profiles/web"
-  mkdir -p "$profile"
-  local f
-  for f in cordis.patch.yml package.json; do
-    [ -f "$profile/$f" ] && cp "$profile/$f" "$profile/$f.bak"
-    cp "$src/profiles/web/$f" "$profile/$f"
-  done
-  printf '%s\n' '- id: workspace-controller' \
-    '  name: "@deepseek-ai/dsh-api-workspace-controller"' \
-    '  config:' \
-    "    documentsDirectory: '$dsh_dir'" >> "$profile/cordis.patch.yml"
   if [ "$src" != "$dsh_dir" ]; then
     cp "$src/run-dsh.command" "$dsh_dir/run-dsh.command"
   fi
   chmod +x "$dsh_dir/run-dsh.command"
   xattr -d com.apple.quarantine "$dsh_dir/run-dsh.command" 2>/dev/null || true
 
-  echo " [8/9] Installing pinned Harness Flow and Harness Map plugins..."
-  pnpm -s dsh plugin --profile web install "$harness_flow_spec" </dev/null
-  pnpm -s dsh plugin --profile web install "$harness_map_spec" </dev/null
+  echo " [8/9] Relinking the profile and installing pinned course plugins..."
+  node "$src/install-profile.mjs" --profile "$profile" \
+    --template-package "$src/profiles/web/package.json" \
+    --template-patch "$src/profiles/web/cordis.patch.yml" \
+    --documents-directory "$dsh_dir" \
+    --flow-spec "$harness_flow_spec" \
+    --map-spec "$harness_map_spec" \
+    --pnpm "$tools/node/bin/pnpm" </dev/null
 
   echo " [9/9] Starter project into $workspace ..."
   if [ -d "$workspace/.git" ]; then

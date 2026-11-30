@@ -7,6 +7,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test profile merge and managed settings
+        run: node --test tests/install-profile.test.mjs
+
   macos:
     runs-on: macos-latest
     timeout-minutes: 60
@@ -23,6 +30,28 @@ jobs:
           grep -q 'default: harness-flow' dump.txt
           grep -q 'selectedDefault: harness-flow' dump.txt
           echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
+      - name: Recreate an existing profile linked by pnpm 10
+        run: |
+          profile="$HOME/.dsh/profiles/web"
+          npm_config_prefix="$RUNNER_TEMP/pnpm10" "$HOME/dsh/tools/node/bin/npm" install -g --no-fund --no-audit pnpm@10.34.7
+          rm -rf "$profile/node_modules"
+          "$RUNNER_TEMP/pnpm10/bin/pnpm" --dir "$profile" add --save-exact is-number@7.0.0
+          printf '\n# regression-preserve-me\n' >> "$profile/cordis.patch.yml"
+          grep -q 'pnpm@10.34.7' "$profile/node_modules/.modules.yaml"
+          grep -q 'store/v10' "$profile/node_modules/.modules.yaml"
+      - name: Reinstall over the pnpm 10 profile
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install-dsh.sh" | bash
+      - name: Check migrated macOS profile
+        run: |
+          profile="$HOME/.dsh/profiles/web"
+          "$HOME/dsh/tools/node/bin/node" -e 'const m=require(process.argv[1]); if(m.dependencies["is-number"]!=="7.0.0") process.exit(1)' "$profile/package.json"
+          grep -q 'regression-preserve-me' "$profile/cordis.patch.yml"
+          grep -q 'pnpm@11.28.5' "$profile/node_modules/.modules.yaml"
+          grep -q 'store/v11' "$profile/node_modules/.modules.yaml"
+          "$HOME/dsh/run-dsh.command" --dump-config > migrated-dump.txt
+          grep -q 'id: preset-harness-flow' migrated-dump.txt
+          grep -q "name: '@local/harness-map'" migrated-dump.txt
+          grep -q 'selectedDefault: harness-flow' migrated-dump.txt
 
   windows:
     runs-on: windows-latest
@@ -45,3 +74,34 @@ jobs:
           grep -q 'default: harness-flow' dump.txt
           grep -q 'selectedDefault: harness-flow' dump.txt
           echo "plugins listed: $(grep -c '^- id:' dump.txt || true)"
+      - name: Recreate an existing profile linked by pnpm 10
+        shell: powershell
+        run: |
+          $profile = Join-Path $HOME ".dsh\profiles\web"
+          & "C:\dsh\tools\node\npm.cmd" install -g --prefix "$env:RUNNER_TEMP\pnpm10" --no-fund --no-audit pnpm@10.34.7
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item -LiteralPath "$profile\node_modules" -Recurse -Force
+          & "$env:RUNNER_TEMP\pnpm10\pnpm.cmd" --dir $profile add --save-exact is-number@7.0.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -LiteralPath "$profile\cordis.patch.yml" -Value "`n# regression-preserve-me"
+          $modules = Get-Content -Raw -LiteralPath "$profile\node_modules\.modules.yaml" | ConvertFrom-Json
+          if ($modules.packageManager -ne "pnpm@10.34.7" -or $modules.storeDir -notmatch 'store\\v10$') { throw "Profile was not linked by pnpm 10" }
+      - name: Reinstall over the pnpm 10 profile
+        shell: powershell
+        run: |
+          cmd /c "`"$env:TEMP\install-dsh.cmd`" < nul"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check migrated Windows profile
+        shell: powershell
+        run: |
+          $profile = Join-Path $HOME ".dsh\profiles\web"
+          $manifest = Get-Content -Raw -LiteralPath "$profile\package.json" | ConvertFrom-Json
+          if ($manifest.dependencies.'is-number' -ne '7.0.0') { throw "Custom dependency was not preserved" }
+          if (-not (Select-String -LiteralPath "$profile\cordis.patch.yml" -SimpleMatch 'regression-preserve-me' -Quiet)) { throw "Custom patch text was not preserved" }
+          $modules = Get-Content -Raw -LiteralPath "$profile\node_modules\.modules.yaml" | ConvertFrom-Json
+          if ($modules.packageManager -ne "pnpm@11.28.5" -or $modules.storeDir -notmatch 'store\\v11$') { throw "Profile was not migrated to pnpm 11" }
+          cmd /c "C:\dsh\run-dsh.cmd --dump-config < nul" | Out-File -Encoding utf8 migrated-dump.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($needle in @('id: preset-harness-flow', "name: '@local/harness-map'", 'selectedDefault: harness-flow')) {
+            if (-not (Select-String -LiteralPath migrated-dump.txt -SimpleMatch $needle -Quiet)) { throw "Missing from migrated config: $needle" }
+          }

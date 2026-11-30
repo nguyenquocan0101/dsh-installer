@@ -86,10 +86,10 @@ After fixing the problem, run the installer again. Steps that already finished a
 | [Harness Flow](https://github.com/nguyenquocan0101/harness-flow) | pinned commit `8c395eb` | profile dependency | profile dependency |
 | [Harness Map](https://github.com/nguyenquocan0101/harness-map) | pinned commit `2e2fc4b` | profile dependency | profile dependency |
 
-The profile turns on the Trajectory and Statistics views and the plugin market. It installs both course plugins through dsh's own `plugin` command, registers both bundles, and sets the exact preset ID `harness-flow` as the default.
+The profile turns on the Trajectory and Statistics views and the plugin market. It installs both course plugins as profile dependencies, registers both bundles, and sets the exact preset ID `harness-flow` as the default.
 It also points dsh's first-use workspace folder at the install folder instead of `Documents`, which keeps the project out of OneDrive or iCloud syncing.
 It contains no API keys.
-If you already have a profile, the installer backs it up to `*.bak` before replacing it.
+If you already have a profile, the installer preserves unrelated dependencies, bundles, and patch entries. It keeps one `*.pre-dsh-installer.bak` copy of the pre-migration manifest and patch, then transactionally relinks the derived `node_modules` with the bundled pnpm version. A failed profile install restores the previous manifest, lockfile, patch, workspace settings, and `node_modules`.
 
 Plugin sources are pinned to full Git commit IDs, so a fresh install does not silently follow a moving branch. To update a plugin, set `HARNESS_FLOW_REF` or `HARNESS_MAP_REF` to another full commit and re-run the installer; normal re-runs safely restore the documented pinned revisions.
 
@@ -111,8 +111,10 @@ Set these environment variables before running the installer:
 install-dsh.cmd                Windows installer
 run-dsh.cmd                    Windows launcher, copied to C:\dsh
 install-dsh.sh                 macOS installer
+install-profile.mjs            safe profile merge and pnpm-store migration
 run-dsh.command                macOS launcher, copied to ~/dsh
 profiles/web/package.json      bundles enabled in the dsh web profile
 profiles/web/cordis.patch.yml  per-plugin settings
+tests/                         profile merge regression tests
 .github/workflows/             installs on clean Windows and macOS machines for every change
 ```

@@ -1,5 +1,6 @@
 # Per-plugin settings for the dsh web profile. Contains no API keys or model choices.
 # To disable a plugin, add an entry:  "- id: <plugin-id>"  then  "  disabled: true".
+# >>> dsh-installer managed settings >>>
 - id: ui-settings-general
   name: "@deepseek-ai/dsh-client-ui-settings-general"
   config:
@@ -9,3 +10,4 @@
   config:
     default: harness-flow
     selectedDefault: harness-flow
+# <<< dsh-installer managed settings <<<

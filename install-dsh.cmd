@@ -3,7 +3,7 @@ rem ======================================================================
 rem  DeepSeek Harness (dsh) one-click installer for Windows.
 rem  Downloads Node, Git (only if missing) and pnpm into %DSH_DIR%\tools,
 rem  fetches a pinned dsh source into %DSH_DIR%\repo, installs and builds it,
-rem  then copies the preset profile into %USERPROFILE%\.dsh\profiles\web.
+rem  then merges the course profile into %USERPROFILE%\.dsh\profiles\web.
 rem  No administrator rights needed. Needs Internet and about 4 GB of disk.
 rem  Safe to re-run: finished steps are skipped.
 rem  Source: https://github.com/nguyenquocan0101/dsh-installer
@@ -80,30 +80,21 @@ echo  [7/9] Applying the dsh profile...
 rem Use the files next to this script when the whole repo was downloaded;
 rem otherwise fetch them from GitHub.
 set "SRC=%~dp0"
-if exist "%SRC%profiles\web\package.json" if exist "%SRC%run-dsh.cmd" goto :src_ok
+if exist "%SRC%profiles\web\package.json" if exist "%SRC%run-dsh.cmd" if exist "%SRC%install-profile.mjs" goto :src_ok
 set "SRC=%DSH_DIR%\installer\"
 if not exist "%SRC%profiles\web" mkdir "%SRC%profiles\web"
 curl -fsSL --retry 3 -o "%SRC%profiles\web\package.json" "%INSTALLER_RAW%/profiles/web/package.json" || goto :fail
 curl -fsSL --retry 3 -o "%SRC%profiles\web\cordis.patch.yml" "%INSTALLER_RAW%/profiles/web/cordis.patch.yml" || goto :fail
+curl -fsSL --retry 3 -o "%SRC%install-profile.mjs" "%INSTALLER_RAW%/install-profile.mjs" || goto :fail
 curl -fsSL --retry 3 -o "%SRC%run-dsh.cmd" "%INSTALLER_RAW%/run-dsh.cmd" || goto :fail
 :src_ok
 set "PROFILE=%USERPROFILE%\.dsh\profiles\web"
-if not exist "%PROFILE%" mkdir "%PROFILE%"
-if exist "%PROFILE%\cordis.patch.yml" copy /y "%PROFILE%\cordis.patch.yml" "%PROFILE%\cordis.patch.yml.bak" >nul
-if exist "%PROFILE%\package.json" copy /y "%PROFILE%\package.json" "%PROFILE%\package.json.bak" >nul
-copy /y "%SRC%profiles\web\cordis.patch.yml" "%PROFILE%\cordis.patch.yml" >nul || goto :fail
-copy /y "%SRC%profiles\web\package.json" "%PROFILE%\package.json" >nul || goto :fail
->> "%PROFILE%\cordis.patch.yml" echo - id: workspace-controller
->> "%PROFILE%\cordis.patch.yml" echo   name: "@deepseek-ai/dsh-api-workspace-controller"
->> "%PROFILE%\cordis.patch.yml" echo   config:
->> "%PROFILE%\cordis.patch.yml" echo     documentsDirectory: '%DSH_DIR%'
 if /i "%SRC%"=="%DSH_DIR%\" goto :launcher_ok
 copy /y "%SRC%run-dsh.cmd" "%DSH_DIR%\run-dsh.cmd" >nul || goto :fail
 :launcher_ok
 
-echo  [8/9] Installing pinned Harness Flow and Harness Map plugins...
-call pnpm -s dsh plugin --profile web install "%HARNESS_FLOW_SPEC%" || goto :fail
-call pnpm -s dsh plugin --profile web install "%HARNESS_MAP_SPEC%" || goto :fail
+echo  [8/9] Relinking the profile and installing pinned course plugins...
+node "%SRC%install-profile.mjs" --profile "%PROFILE%" --template-package "%SRC%profiles\web\package.json" --template-patch "%SRC%profiles\web\cordis.patch.yml" --documents-directory "%DSH_DIR%" --flow-spec "%HARNESS_FLOW_SPEC%" --map-spec "%HARNESS_MAP_SPEC%" --pnpm "%TOOLS%\node\pnpm.cmd" || goto :fail
 
 echo  [9/9] Starter project into %WORKSPACE% ...
 if exist "%WORKSPACE%\.git" goto :starter_ok
